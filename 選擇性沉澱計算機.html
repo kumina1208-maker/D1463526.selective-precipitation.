@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>選擇性沉澱計算機</title>
+<meta name="claude:search" content="分析化學的選擇性沉澱（Selective Precipitation）計算機。輸入兩種金屬陽離子的濃度、沉澱物計量比與 Ksp，判斷誰先沉澱，並算出沉澱劑濃度的最佳分離區間與逐步計算過程。也可稱為分段沉澱、溶度積計算器。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  --bg:#f6f7f9;--card:#fff;--text:#1d2530;--muted:#5d6877;--line:#dde2e8;
+  --accent:#1f6feb;--accent-t:#fff;--ok:#157f3b;--okbg:#e6f6ec;--warn:#a15c00;--warnbg:#fff3e0;--code:#f0f3f7;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12161c;--card:#1a2029;--text:#e6ebf2;--muted:#98a3b3;--line:#2c3542;
+  --accent:#5b9dff;--accent-t:#0b1320;--ok:#5fd68a;--okbg:#14301f;--warn:#ffb454;--warnbg:#33260f;--code:#222a36;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#12161c;--card:#1a2029;--text:#e6ebf2;--muted:#98a3b3;--line:#2c3542;
+  --accent:#5b9dff;--accent-t:#0b1320;--ok:#5fd68a;--okbg:#14301f;--warn:#ffb454;--warnbg:#33260f;--code:#222a36;color-scheme:dark;}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.5rem;margin:.2em 0 .1em}
+.sub{color:var(--muted);margin:0 0 18px;font-size:.95rem}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.card h2{font-size:1.05rem;margin:0 0 10px}
+label{display:block;font-size:.85rem;color:var(--muted);margin:10px 0 3px}
+input{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font:inherit}
+input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.row{display:flex;gap:8px;align-items:center}
+.row span{color:var(--muted)}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+button{font:inherit;padding:10px 18px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-t);border-color:var(--accent);font-weight:600}
+.err{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:10px 12px;margin-bottom:14px}
+.res{border-left:4px solid var(--accent)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:6px 0}
+.kv b{color:var(--muted);font-weight:500}
+.big{font-size:1.15rem;font-weight:700}
+.ok{background:var(--okbg);color:var(--ok);border-radius:8px;padding:10px 12px;margin-top:10px}
+.bad{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:10px 12px;margin-top:10px}
+.step{background:var(--code);border-radius:8px;padding:10px 12px;margin:8px 0;overflow-x:auto;font-size:.95rem}
+.step .t{font-weight:600;margin-bottom:4px}
+.line{white-space:nowrap}
+.bar{position:relative;height:34px;margin:14px 0 4px;background:var(--code);border-radius:8px;overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0;background:var(--ok);opacity:.35}
+.bar em{position:absolute;top:0;bottom:0;width:2px;background:var(--accent)}
+.legend{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted)}
+.badge{display:inline-block;padding:3px 14px;border-radius:999px;font-weight:700;margin-bottom:6px}
+.bg-ok{background:var(--ok);color:var(--accent-t)}
+.bg-bad{background:var(--warn);color:var(--accent-t)}
+.hidden{display:none}
+.note{font-size:.82rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+  <h1>🧪 選擇性沉澱計算機</h1>
+  <p class="sub">兩種金屬陽離子共用同一種沉澱劑陰離子（如 Cl⁻、OH⁻、S²⁻），比較誰先沉澱，並求出最佳分離區間。</p>
+
+  <div class="card">
+    <h2>📚 經典課本範例（點選自動帶入並計算）</h2>
+    <div class="btns" style="margin-top:0">
+      <button type="button" data-ex="agpb">Ag⁺ 與 Pb²⁺（Cl⁻）</button>
+      <button type="button" data-ex="camgoh">Ca²⁺ 與 Mg²⁺（OH⁻）</button>
+      <button type="button" data-ex="camgox">Ca²⁺ 與 Mg²⁺（C₂O₄²⁻）</button>
+    </div>
+    <p class="note" style="margin:8px 0 0">K<sub>sp</sub> 數值因課本版本略有差異，帶入後可自行修改。</p>
+  </div>
+  <div class="card">
+    <label for="pname" style="margin-top:0">沉澱劑陰離子名稱</label>
+    <input id="pname" value="Cl⁻" autocomplete="off">
+  </div>
+
+  <div class="grid" id="ions"></div>
+
+  <div class="btns" style="margin-bottom:16px">
+    <button type="button" class="primary" id="calc">計算</button>
+    <button type="button" id="reset">清除結果</button>
+  </div>
+  <p class="note">沉澱物通式 M<sub>a</sub>X<sub>b</sub>，計量比 a:b＝陽離子：沉澱劑陰離子；K<sub>sp</sub> = [M]<sup>a</sup>[X]<sup>b</sup>。Ksp 支援科學記號（如 1.8e-10）。</p>
+
+  <div id="out"></div>
+</main>
+
+<script>
+(function(){
+  var ionsEl=document.getElementById('ions');
+  var defaults=[
+    {name:'Ag⁺',c:'0.010',a:'1',b:'1',k:'1.8e-10'},
+    {name:'Pb²⁺',c:'0.010',a:'1',b:'2',k:'1.7e-5'}
+  ];
+  function card(i,d){
+    return '<div class="card"><h2>陽離子 '+(i+1)+'</h2>'+
+    '<label>離子名稱</label><input id="n'+i+'" value="'+d.name+'" autocomplete="off">'+
+    '<label>初始濃度 (M)</label><input id="c'+i+'" value="'+d.c+'" inputmode="decimal" autocomplete="off">'+
+    '<label>沉澱物計量比 a : b（陽離子 : 沉澱劑）</label>'+
+    '<div class="row"><input id="a'+i+'" value="'+d.a+'" inputmode="numeric"><span>:</span><input id="b'+i+'" value="'+d.b+'" inputmode="numeric"></div>'+
+    '<label>K<sub>sp</sub></label><input id="k'+i+'" value="'+d.k+'" inputmode="decimal" autocomplete="off"></div>';
+  }
+  function fill(list){
+    ionsEl.innerHTML=list.map(function(d,i){return card(i,d)}).join('');
+  }
+  fill(defaults);
+
+  var EX={
+    agpb:{p:'Cl⁻',l:defaults},
+    camgoh:{p:'OH⁻',l:[{name:'Mg²⁺',c:'0.010',a:'1',b:'2',k:'5.6e-12'},{name:'Ca²⁺',c:'0.010',a:'1',b:'2',k:'5.0e-6'}]},
+    camgox:{p:'C₂O₄²⁻',l:[{name:'Ca²⁺',c:'0.010',a:'1',b:'1',k:'2.3e-9'},{name:'Mg²⁺',c:'0.010',a:'1',b:'1',k:'4.8e-6'}]}
+  };
+  Array.prototype.forEach.call(document.querySelectorAll('[data-ex]'),function(btn){
+    btn.onclick=function(){
+      var e=EX[btn.getAttribute('data-ex')];
+      document.getElementById('pname').value=e.p;fill(e.l);run();
+    };
+  });
+  document.getElementById('calc').onclick=run;
+  document.getElementById('reset').onclick=function(){document.getElementById('out').innerHTML=''};
+
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function sup(n){return n===1?'':'<sup>'+n+'</sup>'}
+  function f(x){
+    if(x===0)return '0';
+    var e=x.toExponential(3).split('e'),m=e[0],p=parseInt(e[1],10);
+    return m+' × 10<sup>'+p+'</sup>';
+  }
+  function num(id){return parseFloat(document.getElementById(id).value.trim().replace(/×\s*10\^?/i,'e'))}
+  function read(i){
+    var o={name:document.getElementById('n'+i).value.trim()||('M'+(i+1)),
+      c:num('c'+i),a:parseInt(document.getElementById('a'+i).value,10),
+      b:parseInt(document.getElementById('b'+i).value,10),k:num('k'+i)};
+    o.name=esc(o.name);return o;
+  }
+  function show(msg){document.getElementById('out').innerHTML='<div class="err">'+msg+'</div>'}
+
+  function threshold(o){ // [X] needed to start precipitation
+    return Math.pow(o.k/Math.pow(o.c,o.a),1/o.b);
+  }
+  function stepFor(o,X,t){
+    var ca=Math.pow(o.c,o.a);
+    return '<div class="step"><div class="t">'+o.name+'：開始沉澱所需的 ['+X+']</div>'+
+    '<div class="line">K<sub>sp</sub> = ['+o.name+']'+sup(o.a)+'['+X+']'+sup(o.b)+' = '+f(o.k)+'</div>'+
+    '<div class="line">['+X+']'+sup(o.b)+' = K<sub>sp</sub> / ['+o.name+']'+sup(o.a)+' = '+f(o.k)+' / ('+f(o.c)+')'+sup(o.a)+' = '+f(o.k)+' / '+f(ca)+' = '+f(o.k/ca)+'</div>'+
+    '<div class="line">['+X+'] = ('+f(o.k/ca)+')<sup>1/'+o.b+'</sup> = <b>'+f(t)+' M</b></div></div>';
+  }
+
+  function fs(x){
+    var e=x.toExponential(2).split('e');
+    return e[0]+' × 10<tspan dy="-6" font-size="11">'+String(parseInt(e[1],10)).replace('-','−')+'</tspan><tspan dy="6"> M</tspan>';
+  }
+  function numberLine(A,B,X,tA,tB){
+    var x0=40,x1=680,y=120,hg=24,lo=Math.log10(tA),hi=Math.log10(tB);
+    var pad=Math.max((hi-lo)*0.4,1),L=lo-pad,R=hi+pad;
+    var px=function(v){return x0+(v-L)/(R-L)*(x1-x0)};
+    var a=px(lo),b=px(hi),T='style="fill:var(--text)"',M='style="fill:var(--muted)"';
+    var s='<svg viewBox="0 0 720 240" width="100%" role="img" aria-label="選擇性沉澱數線圖" font-size="14">';
+    s+='<rect width="720" height="240" rx="10" style="fill:var(--card);stroke:var(--line)"/>';
+    s+='<text x="360" y="26" text-anchor="middle" font-size="15" font-weight="700" '+T+'>'+A.name+' 與 '+B.name+' 的選擇性沉澱（沉澱劑 '+X+'）</text>';
+    s+='<rect x="'+x0+'" y="'+y+'" width="'+(a-x0)+'" height="'+hg+'" style="fill:var(--code);stroke:var(--line)"/>';
+    s+='<rect x="'+a+'" y="'+y+'" width="'+(b-a)+'" height="'+hg+'" style="fill:var(--ok);fill-opacity:.55;stroke:var(--ok)"/>';
+    s+='<rect x="'+b+'" y="'+y+'" width="'+(x1-b)+'" height="'+hg+'" style="fill:var(--warn);fill-opacity:.35;stroke:var(--warn)"/>';
+    var step=Math.max(1,Math.ceil((R-L)/8));
+    for(var n=Math.ceil(L/step)*step;n<=R;n+=step){
+      var tx=px(n);
+      s+='<line x1="'+tx+'" x2="'+tx+'" y1="'+(y+hg)+'" y2="'+(y+hg+6)+'" style="stroke:var(--muted)"/>';
+      s+='<text x="'+tx+'" y="'+(y+hg+22)+'" text-anchor="middle" font-size="12" '+M+'>10<tspan dy="-6" font-size="10">'+String(n).replace('-','−')+'</tspan></text>';
+    }
+    s+='<line x1="'+a+'" x2="'+a+'" y1="74" y2="'+(y+hg+4)+'" stroke-width="2" style="stroke:var(--accent)"/>';
+    s+='<line x1="'+b+'" x2="'+b+'" y1="74" y2="'+(y+hg+4)+'" stroke-width="2" style="stroke:var(--accent)"/>';
+    s+='<text x="'+(a-8)+'" y="52" text-anchor="end" '+T+'>'+A.name+' 開始沉澱</text><text x="'+(a-8)+'" y="70" text-anchor="end" font-weight="700" '+T+'>'+fs(tA)+'</text>';
+    s+='<text x="'+(b+8)+'" y="52" text-anchor="start" '+T+'>'+B.name+' 開始沉澱</text><text x="'+(b+8)+'" y="70" text-anchor="start" font-weight="700" '+T+'>'+fs(tB)+'</text>';
+    s+='<text x="'+x0+'" y="192" '+M+'>無沉澱</text>';
+    s+='<text x="'+((a+b)/2)+'" y="192" text-anchor="middle" font-weight="700" style="fill:var(--ok)">最佳選擇性沉澱區間</text>';
+    s+='<text x="'+((a+b)/2)+'" y="210" text-anchor="middle" font-size="12" '+M+'>僅 '+A.name+' 沉澱</text>';
+    s+='<text x="'+x1+'" y="192" text-anchor="end" style="fill:var(--warn)">兩者皆沉澱</text>';
+    s+='<text x="'+x1+'" y="230" text-anchor="end" font-size="12" '+M+'>沉澱劑濃度 ['+X+']（M，對數刻度）→</text>';
+    return s+'</svg>';
+  }
+  function run(){
+    var X=esc(document.getElementById('pname').value.trim()||'X');
+    var ions=[read(0),read(1)];
+    for(var i=0;i<2;i++){
+      var o=ions[i];
+      if(!(o.c>0)||!(o.k>0)||!(o.a>=1)||!(o.b>=1)||!isFinite(o.c)||!isFinite(o.k)){
+        return show('請檢查「陽離子 '+(i+1)+'」：濃度與 Ksp 必須為大於 0 的數字，計量比必須為正整數。');
+      }
+    }
+    var t=[threshold(ions[0]),threshold(ions[1])];
+    var fi=t[0]<=t[1]?0:1,si=1-fi;
+    var A=ions[fi],B=ions[si],tA=t[fi],tB=t[si];
+    var h='';
+
+    // main result
+    h+='<div class="card res"><h2>結果</h2>';
+    if(tA===tB){
+      h+='<div class="bad">兩種離子開始沉澱所需的 ['+X+'] 完全相同（'+f(tA)+' M），無法以選擇性沉澱分離。</div></div>';
+    }else{
+      h+='<div class="kv"><b>先沉澱</b><span class="big">'+A.name+'</span>'+
+         '<b>開始沉澱</b><span>['+X+'] ≥ <b>'+f(tA)+' M</b></span>'+
+         '<b>後沉澱</b><span>'+B.name+'，需 ['+X+'] ≥ '+f(tB)+' M</span>'+
+         '<b>最佳分離區間</b><span class="big">'+f(tA)+' M ≤ ['+X+'] &lt; '+f(tB)+' M</span>'+
+         '<b>比值</b><span>'+(tB/tA).toExponential(2)+' 倍</span></div>';
+      var rem=Math.pow(A.k/Math.pow(tB,A.b),1/A.a);
+      var pct=(1-rem/A.c)*100;
+      var resPct=rem/A.c*100;
+      var good=resPct<=0.1;
+      var pctTxt=pct.toFixed(pct>99.99?6:3);
+      h+='<div class="'+(good?'ok':'bad')+'"><span class="badge '+(good?'bg-ok':'bg-bad')+'">'+(good?'✔ 可完全定量分離':'✘ 無法定量分離')+'</span>'+
+        '<div class="kv"><b>'+B.name+' 剛要沉澱時</b><span>['+X+'] = '+f(tB)+' M</span>'+
+        '<b>'+A.name+' 殘留濃度</b><span><b>'+f(rem)+' M</b>（原濃度的 '+f(resPct)+'%）</span>'+
+        '<b>'+A.name+' 沉澱百分率</b><span><b>'+pctTxt+'%</b></span>'+
+        '<b>判斷標準</b><span>殘留 ≤ 0.1%（沉澱率 ≥ 99.9%）</span></div>'+
+        (good?'建議將 ['+X+'] 控制在上述區間內，即可乾淨地先沉澱 '+A.name+'。':'兩者沉澱範圍重疊，'+B.name+' 開始沉澱時 '+A.name+' 仍有明顯殘留。可考慮改用其他沉澱劑、調整 pH，或分次沉澱。')+'</div>';
+      // bar on log scale
+      h+='<div style="margin-top:14px">'+numberLine(A,B,X,tA,tB)+'</div></div>';
+    }
+
+    // steps
+    h+='<div class="card"><h2>逐步計算</h2>';
+    h+='<div class="step"><div class="t">步驟 0：假設</div><div class="line">沉澱物 '+ions[0].name+'<sub>'+ions[0].a+'</sub>'+X+'<sub>'+ions[0].b+'</sub> 與 '+ions[1].name+'<sub>'+ions[1].a+'</sub>'+X+'<sub>'+ions[1].b+'</sub>；加入沉澱劑造成的體積變化忽略不計。</div></div>';
+    h+='<div class="step"><div class="t">步驟 1：由 K<sub>sp</sub> 推導開始沉澱的條件（Q ≥ K<sub>sp</sub>）</div>'+
+       '<div class="line">['+X+']<sub>min</sub> = ( K<sub>sp</sub> / [M]<sub>0</sub><sup>a</sup> )<sup>1/b</sup></div></div>';
+    h+=stepFor(ions[0],X,t[0])+stepFor(ions[1],X,t[1]);
+    h+='<div class="step"><div class="t">步驟 2：比較</div><div class="line">'+
+       f(t[0])+' M（'+ions[0].name+'） '+(t[0]<t[1]?'&lt;':(t[0]>t[1]?'&gt;':'='))+' '+f(t[1])+' M（'+ions[1].name+'）</div>'+
+       '<div class="line">所需 ['+X+'] 較小者先沉澱 → <b>'+(tA===tB?'同時沉澱':A.name+' 先沉澱')+'</b></div></div>';
+    if(tA!==tB){
+      var rem2=Math.pow(A.k/Math.pow(tB,A.b),1/A.a),pct2=(1-rem2/A.c)*100;
+      h+='<div class="step"><div class="t">步驟 3：最佳分離區間</div>'+
+         '<div class="line">下限：['+X+'] = '+f(tA)+' M（'+A.name+' 開始沉澱）</div>'+
+         '<div class="line">上限：['+X+'] = '+f(tB)+' M（'+B.name+' 開始沉澱）</div>'+
+         '<div class="line"><b>'+f(tA)+' M ≤ ['+X+'] &lt; '+f(tB)+' M</b></div></div>';
+      h+='<div class="step"><div class="t">步驟 4：檢驗分離效果</div>'+
+         '<div class="line">['+A.name+']<sub>剩餘</sub> = ( K<sub>sp</sub> / ['+X+']'+sup(A.b)+' )<sup>1/'+A.a+'</sup></div>'+
+         '<div class="line">= ( '+f(A.k)+' / ('+f(tB)+')'+sup(A.b)+' )<sup>1/'+A.a+'</sup> = <b>'+f(rem2)+' M</b></div>'+
+         '<div class="line">沉澱百分率 = (1 − '+f(rem2)+' / '+f(A.c)+') × 100% = <b>'+pct2.toFixed(pct2>99.99?6:3)+'%</b></div>'+
+         '<div class="line">殘留比例 = '+f(rem2)+' / '+f(A.c)+' × 100% = <b>'+f(rem2/A.c*100)+'%</b></div>'+
+         '<div class="line">判斷：殘留比例 '+(rem2/A.c*100<=0.1?'≤':'>')+' 0.1%（沉澱率 '+(rem2/A.c*100<=0.1?'≥':'<')+' 99.9%）→ <b>'+(rem2/A.c*100<=0.1?'可完全定量分離':'無法定量分離')+'</b></div></div>';
+    }
+    h+='</div>';
+    document.getElementById('out').innerHTML=h;
+    document.getElementById('out').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  run_init=null;
+})();
+</script>
+</body>
+</html>
